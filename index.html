@@ -122,7 +122,7 @@ document.getElementById("entryForm").addEventListener("submit",async e=>{
  const {error}=await db.from("screening_records").insert(data);
  btn.disabled=false;
  if(error){msg.textContent="Could not save: "+error.message;msg.style.color="#b42318";}
- else{msg.textContent="Saved successfully. This child's record is now part of the shared camp data.";msg.style.color="#087447";document.getElementById("entryForm").reset();}
+ else{msg.textContent="Saved successfully. This child's record is now part of the shared camp data.";msg.style.color="#087447";document.getElementById("entryForm").reset();if(coordinatorPin)await loadReports();}
 });
 document.getElementById("unlock").onclick=async()=>{
  const p=document.getElementById("pin").value.trim(); const m=document.getElementById("pinMsg");
@@ -138,7 +138,11 @@ document.getElementById("reportType").onchange=()=>{
  const t=document.getElementById("reportType").value;
  document.getElementById("classFilter").classList.toggle("hidden",t!=="class");
  document.getElementById("studentSearch").classList.toggle("hidden",t!=="student");
+ if(coordinatorPin) loadReports();
 };
+document.getElementById("filterClass").onchange=()=>{if(coordinatorPin && document.getElementById("reportType").value==="class")loadReports();};
+document.getElementById("filterTeam").onchange=()=>{if(coordinatorPin)loadReports();};
+document.getElementById("search").addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();if(coordinatorPin)loadReports();}});
 document.getElementById("loadReport").onclick=loadReports;
 async function loadReports(){
  if(!coordinatorPin)return;
@@ -148,7 +152,7 @@ async function loadReports(){
  if(type==="student")body.search=document.getElementById("search").value.trim();
  const team=document.getElementById("filterTeam").value;if(team)body.team=team;
  const msg=document.getElementById("reportMsg");msg.textContent="Loading shared records…";
- const r=await fetch(REPORT_FUNCTION,{method:"POST",headers:{"Content-Type":"application/json","apikey":SUPABASE_KEY},body:JSON.stringify(body)});
+ const r=await fetch(REPORT_FUNCTION,{method:"POST",headers:{"Content-Type":"application/json","apikey":SUPABASE_KEY},cache:"no-store",body:JSON.stringify(body)});
  const j=await r.json();if(!r.ok){msg.textContent=j.error||"Unable to load records.";return;}
  currentRows=j.records||[];
  const title=type==="class"?"Class-wise Screening Report – "+body.class_name:type==="student"?"Individual Student Search Report":"Combined School Health Screening Camp Report";
@@ -166,11 +170,13 @@ async function loadReports(){
   const tr=document.createElement("tr");vals.forEach(v=>{const td=document.createElement("td");td.textContent=v;tr.appendChild(td)});tbody.appendChild(tr);
  });
  msg.textContent=currentRows.length+" record(s) loaded. Class reports include matching students from every floor.";
+ return true;
 }
 function reportAoA(){return [["Parvatibai School Of Nursing, Wardha"],["School Health Screening Camp"],[document.getElementById("reportTitle").textContent],[],["Sr. No.","Student Name","Roll No.","Age","Class","Team","Floor","Height (cm)","Weight (kg)","Ears","Mouth","Nails","Eyes","Referral","Notes"],...currentRows.map((x,i)=>[i+1,x.child_name,x.roll_number||"",`${x.age_years}y ${x.age_months}m`,x.class_name,x.team,x.floor_name,x.height_cm??"",x.weight_kg??"",x.ear_result,x.mouth_result,x.nail_result,x.eye_result,x.referral?"Yes":"No",x.notes||""])]}
-document.getElementById("excel").onclick=()=>{if(!currentRows.length)return alert("Load a report first.");const wb=XLSX.utils.book_new();const ws=XLSX.utils.aoa_to_sheet(reportAoA());ws["!cols"]=[6,22,10,10,10,8,12,12,12,18,18,18,18,10,30].map(w=>({wch:w}));XLSX.utils.book_append_sheet(wb,ws,"Screening Report");XLSX.writeFile(wb,"Parvatibai_School_Health_Report.xlsx");};
-document.getElementById("pdf").onclick=()=>{
- if(!currentRows.length)return alert("Load a report first.");
+document.getElementById("excel").onclick=async()=>{if(!await loadReports())return;if(!currentRows.length)return alert("No records found for the selected report.");const wb=XLSX.utils.book_new();const ws=XLSX.utils.aoa_to_sheet(reportAoA());ws["!cols"]=[6,22,10,10,10,8,12,12,12,18,18,18,18,10,30].map(w=>({wch:w}));XLSX.utils.book_append_sheet(wb,ws,"Screening Report");XLSX.writeFile(wb,"Parvatibai_School_Health_Report.xlsx");};
+document.getElementById("pdf").onclick=async()=>{
+ if(!await loadReports())return;
+ if(!currentRows.length)return alert("No records found for the selected report.");
  const {jsPDF}=window.jspdf;const doc=new jsPDF({orientation:"landscape",unit:"mm",format:"a3"});
  const W=420;
  doc.setFillColor(224,246,255);doc.rect(0,0,W,31,"F");
@@ -199,6 +205,6 @@ document.getElementById("pdf").onclick=()=>{
  doc.text("Parvatibai School Of Nursing, Wardha",W-8,285,{align:"right"});
  doc.save("Parvatibai_School_Health_Report.pdf");
 };
-document.getElementById("print").onclick=()=>window.print();
+document.getElementById("print").onclick=async()=>{if(await loadReports())window.print();};
 </script>
 </body></html>
