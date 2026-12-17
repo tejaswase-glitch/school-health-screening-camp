@@ -1,0 +1,204 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>School Health Screening Camp | Parvatibai School Of Nursing, Wardha</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/jspdf-autotable@3.8.2/dist/jspdf.plugin.autotable.min.js"></script>
+<style>
+:root{--navy:#064c78;--blue:#087fc4;--teal:#087f91;--green:#11986c;--pale:#eaf7ff;--line:#b8d9e9;--ink:#102b45}
+*{box-sizing:border-box}body{margin:0;background:#f2f9fc;color:var(--ink);font:15px Arial,sans-serif}
+header{background:linear-gradient(115deg,#d9f7ff,#fff 60%,#c8f1ff);padding:16px 18px;border-bottom:4px solid #75d5e7}
+.head{max-width:1300px;margin:auto;display:flex;align-items:center;justify-content:space-between;gap:16px}.brand{font-weight:800;color:#073c70;font-size:clamp(20px,3vw,32px)}.sub{color:#075c83;font-weight:700;margin-top:5px}.tag{background:#064c78;color:white;padding:9px 14px;border-radius:10px;font-weight:700}
+main{max-width:1300px;margin:18px auto;padding:0 14px}.notice{padding:11px 14px;border-radius:10px;background:#e4f5ff;border:1px solid #a9d9f2;margin-bottom:14px}
+.tabs{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}.tab{border:0;background:#dceefa;color:#064c78;padding:11px 16px;border-radius:9px;font-weight:700;cursor:pointer}.tab.active{background:#087fc4;color:white}
+.panel{background:white;border:1px solid var(--line);border-radius:13px;padding:16px;margin-bottom:15px;box-shadow:0 2px 8px #164c6a12}.panel h2{margin:0 0 14px;background:var(--navy);color:white;padding:12px;border-radius:8px;font-size:20px}
+.grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}.field label{display:block;font-weight:700;margin:0 0 6px}.field input,.field select,.field textarea{width:100%;padding:11px;border:1px solid #b6cbd8;border-radius:8px;font-size:15px;background:white;color:#102b45}.field textarea{min-height:70px}
+.tests{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:14px}.test{background:#f1faff;border:1px solid #c3e2f0;border-radius:10px;padding:12px}.test strong{display:block;color:#07557d;margin-bottom:8px}
+.actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:15px}.btn{border:0;border-radius:9px;padding:12px 16px;color:white;background:#087fc4;font-weight:700;cursor:pointer}.btn.green{background:#11986c}.btn.red{background:#d92d3a}.btn.dark{background:#064c78}.btn:disabled{opacity:.5}
+.hidden{display:none!important}.cards{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}.metric{border:1px solid #b8d9e9;border-radius:10px;padding:13px;background:#eef8ff;text-align:center}.metric b{display:block;font-size:27px;color:#064c78;margin-top:4px}
+.tablewrap{overflow:auto;border:1px solid #b8d9e9;border-radius:9px}table{border-collapse:collapse;width:100%;min-width:1050px}th{background:#075478;color:white;padding:10px 8px;position:sticky;top:0}td{border:1px solid #c7dce7;padding:8px;text-align:center}td:nth-child(2){text-align:left}tr:nth-child(even){background:#f0f8fc}
+.small{font-size:13px;color:#526d7d}.status{padding:5px 8px;border-radius:20px;background:#e2f7e8;color:#12652e;font-weight:700}.status.yes{background:#ffe0e0;color:#9d2020}
+footer{text-align:center;color:#075078;font-weight:700;padding:18px}
+@media(max-width:800px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}.tests{grid-template-columns:repeat(2,minmax(0,1fr))}.cards{grid-template-columns:repeat(2,1fr)}.head{align-items:flex-start;flex-direction:column}}
+@media(max-width:480px){main{padding:0 9px}.panel{padding:10px}.grid{grid-template-columns:1fr 1fr}.tests{grid-template-columns:1fr 1fr}.btn{flex:1}.field input,.field select{font-size:14px}}
+@media print{header,.tabs,.no-print,footer{display:none!important}body{background:white}main{max-width:none;margin:0;padding:0}.panel{box-shadow:none;border:0}.tablewrap{overflow:visible}table{min-width:0;font-size:9px}th,td{padding:4px}}
+</style>
+</head>
+<body>
+<header><div class="head"><div><div class="brand">Parvatibai School Of Nursing, Wardha</div><div class="sub">School Health Screening Camp</div></div><div class="tag">Healthy Children • Healthy Future</div></div></header>
+<main>
+<div class="notice"><b>Shared camp entry:</b> Team A – Ground Floor · Team B – Second Floor · Team C – Third Floor. Records entered from all phones are combined in the same camp database.</div>
+<div class="tabs no-print">
+<button class="tab active" data-tab="entry">Child Registration & Screening</button>
+<button class="tab" data-tab="reports">Coordinator Reports</button>
+</div>
+
+<section id="entry" class="panel">
+<h2>Child Registration & Screening</h2>
+<form id="entryForm">
+<div class="grid">
+<div class="field"><label>Team / Floor *</label><select id="team" required><option value="A">Team A – Ground</option><option value="B">Team B – Second</option><option value="C">Team C – Third</option></select></div>
+<div class="field"><label>Child's Name *</label><input id="name" required maxlength="120" placeholder="Enter child's full name"></div>
+<div class="field"><label>Age – Years *</label><input id="years" type="number" min="0" max="18" required value="5"></div>
+<div class="field"><label>Age – Months *</label><input id="months" type="number" min="0" max="11" required value="0"></div>
+<div class="field"><label>Class *</label><select id="className" required><option>Nursery</option><option>LKG</option><option>UKG</option><option>1st</option><option>2nd</option><option>3rd</option><option>4th</option><option>5th</option><option>6th</option><option>7th</option><option>8th</option><option>9th</option><option>10th</option></select></div>
+<div class="field"><label>Roll Number</label><input id="roll" maxlength="30" placeholder="Optional"></div>
+<div class="field"><label>Height (cm)</label><input id="height" type="number" min="20" max="250" step="0.1" placeholder="e.g. 112.5"></div>
+<div class="field"><label>Weight (kg)</label><input id="weight" type="number" min="1" max="250" step="0.01" placeholder="e.g. 19.5"></div>
+</div>
+<div class="tests">
+<div class="test"><strong>Ear Examination</strong><select id="ear"><option>Not checked</option><option>Normal</option><option>Finding observed</option><option>Needs rechecking</option></select></div>
+<div class="test"><strong>Mouth Examination</strong><select id="mouth"><option>Not checked</option><option>Normal</option><option>Finding observed</option><option>Needs rechecking</option></select></div>
+<div class="test"><strong>Nail Examination</strong><select id="nails"><option>Not checked</option><option>Normal</option><option>Finding observed</option><option>Needs rechecking</option></select></div>
+<div class="test"><strong>Eye Screening</strong><select id="eyes"><option>Not checked</option><option>Normal</option><option>Finding observed</option><option>Needs rechecking</option></select></div>
+</div>
+<div class="field" style="margin-top:12px"><label>Notes (optional)</label><textarea id="notes" maxlength="1000" placeholder="Brief observation or follow-up note"></textarea></div>
+<div class="field" style="margin-top:10px"><label><input id="referral" type="checkbox" style="width:auto"> Mark for further assessment / referral</label></div>
+<div class="actions"><button class="btn green" id="saveBtn" type="submit">Save Child's Record</button><button class="btn" type="reset">Clear Form</button></div>
+<div id="entryMsg" class="small" role="status" style="margin-top:10px"></div>
+</form>
+</section>
+
+<section id="reports" class="panel hidden">
+<h2>Coordinator Reports – PIN Protected</h2>
+<div id="pinGate">
+<div class="grid">
+<div class="field"><label>Coordinator PIN</label><input id="pin" type="password" inputmode="numeric" maxlength="12" placeholder="Enter coordinator PIN"></div>
+</div>
+<div class="actions"><button class="btn dark" id="unlock">Unlock Reports</button></div><div id="pinMsg" class="small"></div>
+</div>
+<div id="reportArea" class="hidden">
+<div class="grid no-print">
+<div class="field"><label>Report Type</label><select id="reportType"><option value="all">Combined Camp Report</option><option value="class">Class-wise Report</option><option value="student">Individual Student</option></select></div>
+<div class="field" id="classFilter"><label>Select Class</label><select id="filterClass"><option>Nursery</option><option>LKG</option><option>UKG</option><option>1st</option><option>2nd</option><option>3rd</option><option>4th</option><option>5th</option><option>6th</option><option>7th</option><option>8th</option><option>9th</option><option>10th</option></select></div>
+<div class="field" id="studentSearch"><label>Find Student</label><input id="search" placeholder="Name or roll number"></div>
+<div class="field"><label>Team Filter</label><select id="filterTeam"><option value="">All teams</option><option value="A">Team A – Ground</option><option value="B">Team B – Second</option><option value="C">Team C – Third</option></select></div>
+</div>
+<div class="actions no-print"><button class="btn" id="loadReport">Load Report</button><button class="btn green" id="excel">Download Excel</button><button class="btn red" id="pdf">Download PDF</button><button class="btn dark" id="print">Print</button><button class="btn" id="lock">Lock Reports</button></div>
+<div id="reportTitle" style="font-weight:800;font-size:20px;margin:16px 0 10px">Camp Report</div>
+<div class="cards" id="metrics"></div>
+<div class="tablewrap" style="margin-top:14px"><table id="reportTable"><thead><tr><th>Sr. No.</th><th>Student Name</th><th>Roll No.</th><th>Age</th><th>Class</th><th>Team</th><th>Floor</th><th>Height (cm)</th><th>Weight (kg)</th><th>Ears</th><th>Mouth</th><th>Nails</th><th>Eyes</th><th>Referral</th><th>Notes</th></tr></thead><tbody></tbody></table></div>
+<div id="reportMsg" class="small" style="margin-top:10px"></div>
+</div>
+</section>
+</main>
+<footer>Parvatibai School Of Nursing, Wardha · Together for a Healthier Tomorrow</footer>
+<script>
+const SUPABASE_URL = "https://jaxiflkukjefmhulhkhj.supabase.co";
+const SUPABASE_KEY = "sb_publishable_Gskkwa86ODhiLzBllfp4aQ_1LdxdEvC";
+const REPORT_FUNCTION = SUPABASE_URL + "/functions/v1/camp-reports";
+const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+let coordinatorPin = "", currentRows = [];
+
+document.querySelectorAll(".tab").forEach(b=>b.addEventListener("click",()=>{
+ document.querySelectorAll(".tab").forEach(x=>x.classList.toggle("active",x===b));
+ document.getElementById("entry").classList.toggle("hidden",b.dataset.tab!=="entry");
+ document.getElementById("reports").classList.toggle("hidden",b.dataset.tab!=="reports");
+}));
+document.getElementById("team").addEventListener("change",e=>{});
+document.getElementById("entryForm").addEventListener("submit",async e=>{
+ e.preventDefault(); const btn=document.getElementById("saveBtn"), msg=document.getElementById("entryMsg");
+ btn.disabled=true; msg.textContent="Saving record…";
+ const team=document.getElementById("team").value;
+ const data={
+  child_name:document.getElementById("name").value.trim(),
+  age_years:Number(document.getElementById("years").value),
+  age_months:Number(document.getElementById("months").value),
+  class_name:document.getElementById("className").value,
+  roll_number:document.getElementById("roll").value.trim()||null,
+  team, floor_name:({A:"Ground",B:"Second",C:"Third"})[team],
+  height_cm:document.getElementById("height").value?Number(document.getElementById("height").value):null,
+  weight_kg:document.getElementById("weight").value?Number(document.getElementById("weight").value):null,
+  ear_result:document.getElementById("ear").value,
+  mouth_result:document.getElementById("mouth").value,
+  nail_result:document.getElementById("nails").value,
+  eye_result:document.getElementById("eyes").value,
+  referral:document.getElementById("referral").checked,
+  notes:document.getElementById("notes").value.trim()||null
+ };
+ const {error}=await db.from("screening_records").insert(data);
+ btn.disabled=false;
+ if(error){msg.textContent="Could not save: "+error.message;msg.style.color="#b42318";}
+ else{msg.textContent="Saved successfully. This child's record is now part of the shared camp data.";msg.style.color="#087447";document.getElementById("entryForm").reset();}
+});
+document.getElementById("unlock").onclick=async()=>{
+ const p=document.getElementById("pin").value.trim(); const m=document.getElementById("pinMsg");
+ if(!p){m.textContent="Enter the coordinator PIN.";return;}
+ m.textContent="Verifying…";
+ const r=await fetch(REPORT_FUNCTION,{method:"POST",headers:{"Content-Type":"application/json","apikey":SUPABASE_KEY},body:JSON.stringify({pin:p})});
+ const j=await r.json();
+ if(!r.ok){m.textContent=j.error||"PIN verification failed.";return;}
+ coordinatorPin=p;document.getElementById("pinGate").classList.add("hidden");document.getElementById("reportArea").classList.remove("hidden");m.textContent="";loadReports();
+};
+document.getElementById("lock").onclick=()=>{coordinatorPin="";currentRows=[];document.getElementById("pin").value="";document.getElementById("reportArea").classList.add("hidden");document.getElementById("pinGate").classList.remove("hidden");};
+document.getElementById("reportType").onchange=()=>{
+ const t=document.getElementById("reportType").value;
+ document.getElementById("classFilter").classList.toggle("hidden",t!=="class");
+ document.getElementById("studentSearch").classList.toggle("hidden",t!=="student");
+};
+document.getElementById("loadReport").onclick=loadReports;
+async function loadReports(){
+ if(!coordinatorPin)return;
+ const type=document.getElementById("reportType").value;
+ const body={pin:coordinatorPin};
+ if(type==="class")body.class_name=document.getElementById("filterClass").value;
+ if(type==="student")body.search=document.getElementById("search").value.trim();
+ const team=document.getElementById("filterTeam").value;if(team)body.team=team;
+ const msg=document.getElementById("reportMsg");msg.textContent="Loading shared records…";
+ const r=await fetch(REPORT_FUNCTION,{method:"POST",headers:{"Content-Type":"application/json","apikey":SUPABASE_KEY},body:JSON.stringify(body)});
+ const j=await r.json();if(!r.ok){msg.textContent=j.error||"Unable to load records.";return;}
+ currentRows=j.records||[];
+ const title=type==="class"?"Class-wise Screening Report – "+body.class_name:type==="student"?"Individual Student Search Report":"Combined School Health Screening Camp Report";
+ document.getElementById("reportTitle").textContent=title;
+ const referrals=currentRows.filter(x=>x.referral).length;
+ const findings=currentRows.filter(x=>[x.ear_result,x.mouth_result,x.nail_result,x.eye_result].includes("Finding observed")).length;
+ document.getElementById("metrics").innerHTML=[
+  ["Total Students",currentRows.length],["Screened",currentRows.filter(x=>x.height_cm!==null||x.weight_kg!==null||[x.ear_result,x.mouth_result,x.nail_result,x.eye_result].some(y=>y!=="Not checked")).length],
+  ["Pending",currentRows.filter(x=>x.ear_result==="Not checked"||x.mouth_result==="Not checked"||x.nail_result==="Not checked"||x.eye_result==="Not checked").length],["Referred",referrals]
+ ].map(x=>`<div class="metric">${x[0]}<b>${x[1]}</b></div>`).join("");
+ const tbody=document.querySelector("#reportTable tbody");tbody.innerHTML="";
+ currentRows.forEach((x,i)=>{
+  const age=`${x.age_years}y ${x.age_months}m`;
+  const vals=[i+1,x.child_name,x.roll_number||"—",age,x.class_name,x.team,x.floor_name,x.height_cm??"—",x.weight_kg??"—",x.ear_result,x.mouth_result,x.nail_result,x.eye_result,x.referral?"Yes":"No",x.notes||"—"];
+  const tr=document.createElement("tr");vals.forEach(v=>{const td=document.createElement("td");td.textContent=v;tr.appendChild(td)});tbody.appendChild(tr);
+ });
+ msg.textContent=currentRows.length+" record(s) loaded. Class reports include matching students from every floor.";
+}
+function reportAoA(){return [["Parvatibai School Of Nursing, Wardha"],["School Health Screening Camp"],[document.getElementById("reportTitle").textContent],[],["Sr. No.","Student Name","Roll No.","Age","Class","Team","Floor","Height (cm)","Weight (kg)","Ears","Mouth","Nails","Eyes","Referral","Notes"],...currentRows.map((x,i)=>[i+1,x.child_name,x.roll_number||"",`${x.age_years}y ${x.age_months}m`,x.class_name,x.team,x.floor_name,x.height_cm??"",x.weight_kg??"",x.ear_result,x.mouth_result,x.nail_result,x.eye_result,x.referral?"Yes":"No",x.notes||""])]}
+document.getElementById("excel").onclick=()=>{if(!currentRows.length)return alert("Load a report first.");const wb=XLSX.utils.book_new();const ws=XLSX.utils.aoa_to_sheet(reportAoA());ws["!cols"]=[6,22,10,10,10,8,12,12,12,18,18,18,18,10,30].map(w=>({wch:w}));XLSX.utils.book_append_sheet(wb,ws,"Screening Report");XLSX.writeFile(wb,"Parvatibai_School_Health_Report.xlsx");};
+document.getElementById("pdf").onclick=()=>{
+ if(!currentRows.length)return alert("Load a report first.");
+ const {jsPDF}=window.jspdf;const doc=new jsPDF({orientation:"landscape",unit:"mm",format:"a3"});
+ const W=420;
+ doc.setFillColor(224,246,255);doc.rect(0,0,W,31,"F");
+ doc.setTextColor(6,60,112);doc.setFont("helvetica","bold");doc.setFontSize(18);
+ doc.text("Parvatibai School Of Nursing, Wardha",10,11);
+ doc.setFontSize(15);doc.text("School Health Screening Camp",10,21);
+ doc.setFont("helvetica","italic");doc.setFontSize(10);doc.text("Healthy Children • Healthy Future",10,28);
+ doc.setFillColor(6,76,120);doc.roundedRect(7,37,W-14,13,2,2,"F");
+ doc.setTextColor(255,255,255);doc.setFont("helvetica","bold");doc.setFontSize(14);
+ doc.text(document.getElementById("reportTitle").textContent,W/2,41.5,{align:"center"});
+ const screened=currentRows.filter(x=>x.height_cm!==null||x.weight_kg!==null||[x.ear_result,x.mouth_result,x.nail_result,x.eye_result].some(y=>y!=="Not checked")).length;
+ const pending=currentRows.filter(x=>[x.ear_result,x.mouth_result,x.nail_result,x.eye_result].some(y=>y==="Not checked")).length;
+ const referred=currentRows.filter(x=>x.referral).length;
+ const stats=[["Total Students",currentRows.length],["Screened",screened],["Pending",pending],["Referred",referred]];
+ const colors=[[220,241,255],[226,249,233],[255,232,232],[239,232,255]];
+ stats.forEach((a,i)=>{const x=7+i*101;doc.setFillColor(...colors[i]);doc.roundedRect(x,54,96,20,2,2,"F");doc.setTextColor(16,43,69);doc.setFontSize(10);doc.text(a[0],x+48,61,{align:"center"});doc.setFont("helvetica","bold");doc.setFontSize(16);doc.text(String(a[1]),x+48,69,{align:"center"});doc.setFont("helvetica","normal");});
+ doc.autoTable({startY:79,head:[["Sr. No.","Student Name","Roll No.","Age","Class","Height (cm)","Weight (kg)","Ears","Mouth","Nails","Eyes","Referral Status"]],body:currentRows.map((x,i)=>[i+1,x.child_name,x.roll_number||"—",`${x.age_years}y ${x.age_months}m`,x.class_name,x.height_cm??"—",x.weight_kg??"—",x.ear_result,x.mouth_result,x.nail_result,x.eye_result,x.referral?"Yes":"No"]),styles:{fontSize:10,cellPadding:2.5,textColor:[16,43,69],lineColor:[184,217,233],lineWidth:.2,overflow:"linebreak"},headStyles:{fillColor:[6,76,120],textColor:255,fontStyle:"bold",fontSize:10},alternateRowStyles:{fillColor:[239,248,252]},margin:{left:7,right:7}});
+ let y=doc.lastAutoTable.finalY+5;
+ if(y>275){doc.addPage();y=15;}
+ doc.setFillColor(231,247,255);doc.roundedRect(5,y,185,14,2,2,"F");
+ doc.setTextColor(16,43,69);doc.setFontSize(8);doc.text("Class-wise data combines students entered by Ground, Second and Third Floor teams.",9,y+5);
+ doc.text("For children marked for referral, arrange appropriate further assessment.",9,y+10);
+ doc.setFont("helvetica","italic");doc.setFontSize(9);doc.setTextColor(6,76,120);
+ doc.text("Together for a Healthier Tomorrow",W/2,285,{align:"center"});
+ doc.setFont("helvetica","normal");doc.setFontSize(7);doc.setTextColor(70,90,105);
+ doc.text("Parvatibai School Of Nursing, Wardha",W-8,285,{align:"right"});
+ doc.save("Parvatibai_School_Health_Report.pdf");
+};
+document.getElementById("print").onclick=()=>window.print();
+</script>
+</body></html>
