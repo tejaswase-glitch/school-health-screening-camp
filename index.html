@@ -22,6 +22,12 @@ main{max-width:1300px;margin:18px auto;padding:0 14px}.notice{padding:11px 14px;
 .tablewrap{overflow:auto;border:1px solid #b8d9e9;border-radius:9px}table{border-collapse:collapse;width:100%;min-width:1120px}th{background:#075478;color:white;padding:10px 8px;position:sticky;top:0}td{border:1px solid #c7dce7;padding:8px;text-align:center}td:nth-child(2){text-align:left}tr:nth-child(even){background:#f0f8fc}
 .small{font-size:13px;color:#526d7d}footer{text-align:center;color:#075078;font-weight:700;padding:18px}
 .row-actions{display:flex;gap:6px;justify-content:center;white-space:nowrap}.row-actions button{border:0;border-radius:6px;padding:7px 9px;color:#fff;font-weight:700;cursor:pointer}.edit-row{background:#087fc4}.delete-row{background:#d92d3a}
+.search-wrap{position:relative}
+.name-suggestions{position:absolute;top:100%;left:0;right:0;z-index:50;margin-top:4px;background:#fff;border:1px solid #9fc9dc;border-radius:9px;box-shadow:0 7px 20px #164c6a24;max-height:230px;overflow-y:auto}
+.name-suggestions button{display:block;width:100%;border:0;background:#fff;text-align:left;padding:11px 12px;color:#102b45;font-size:15px;cursor:pointer}
+.name-suggestions button:hover,.name-suggestions button:focus{background:#e8f6fd;outline:none}
+.name-suggestions:empty{display:none}
+
 #editModal{position:fixed;inset:0;background:#092b4388;z-index:99;display:none;align-items:center;justify-content:center;padding:12px}#editModal.open{display:flex}.modal-card{background:#fff;border-radius:14px;padding:16px;width:min(760px,100%);max-height:92vh;overflow:auto;box-shadow:0 10px 40px #0004}.modal-card h2{margin:0 0 14px;background:#064c78;color:#fff;padding:12px;border-radius:8px}.modal-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.modal-grid label{display:block;font-weight:700;font-size:13px}.modal-grid input,.modal-grid select,.modal-grid textarea{width:100%;margin-top:5px;padding:10px;border:1px solid #b6cbd8;border-radius:8px;font-size:15px}.modal-grid textarea{min-height:65px}
 @media(max-width:800px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}.tests{grid-template-columns:repeat(2,minmax(0,1fr))}.cards{grid-template-columns:repeat(2,1fr)}.head{align-items:flex-start;flex-direction:column}}
 @media(max-width:480px){main{padding:0 9px}.panel{padding:10px}.grid,.tests,.modal-grid{grid-template-columns:1fr 1fr}.btn{flex:1}.field input,.field select{font-size:14px}}
@@ -58,7 +64,7 @@ main{max-width:1300px;margin:18px auto;padding:0 14px}.notice{padding:11px 14px;
 <div id="reportArea" class="hidden"><div class="grid no-print">
 <div class="field"><label>Report Type</label><select id="reportType"><option value="all">Combined Camp Report</option><option value="class">Class-wise Report</option><option value="student">Individual Student</option></select></div>
 <div class="field" id="classFilter"><label>Select Class</label><select id="filterClass"><option>Nursery</option><option>LKG</option><option>UKG</option><option>1st</option><option>2nd</option><option>3rd</option><option>4th</option><option>5th</option><option>6th</option><option>7th</option><option>8th</option><option>9th</option><option>10th</option></select></div>
-<div class="field hidden" id="studentSearch"><label>Find Student</label><input id="search" placeholder="Name or roll number"></div>
+<div class="field hidden" id="studentSearch"><label>Find Student</label><div class="search-wrap"><input id="search" autocomplete="off" placeholder="Type student name or roll number"><div id="nameSuggestions" class="name-suggestions hidden" role="listbox" aria-label="Matching student names"></div></div><div class="small">Type at least 2 letters to see matching name suggestions.</div></div>
 <div class="field"><label>Team Filter</label><select id="filterTeam"><option value="">All teams</option><option value="A">Team A – Ground</option><option value="B">Team B – Second</option><option value="C">Team C – Third</option></select></div></div>
 <div class="actions no-print"><button class="btn" id="loadReport">Load Report</button><button class="btn green" id="excel">Download Excel</button><button class="btn red" id="pdf">Download PDF</button><button class="btn dark" id="print">Print</button><button class="btn" id="lock">Lock Reports</button></div>
 <div id="reportTitle" style="font-weight:800;font-size:20px;margin:16px 0 10px">Camp Report</div><div class="cards" id="metrics"></div>
@@ -87,15 +93,44 @@ const {error}=await db.from("screening_records").insert(data);btn.disabled=false
 document.getElementById("unlock").onclick=async()=>{const p=pin.value.trim(),m=pinMsg;if(!p){m.textContent="Enter the coordinator PIN.";return}m.textContent="Verifying…";try{const r=await fetch(REPORT_FUNCTION,{method:"POST",headers:{"Content-Type":"application/json","apikey":SUPABASE_KEY},body:JSON.stringify({pin:p})});const j=await r.json();if(!r.ok)throw Error(j.error||"PIN verification failed.");coordinatorPin=p;pinGate.classList.add("hidden");reportArea.classList.remove("hidden");m.textContent="";await loadReports()}catch(e){m.textContent=e.message}};
 document.getElementById("lock").onclick=()=>{coordinatorPin="";currentRows=[];pin.value="";reportArea.classList.add("hidden");pinGate.classList.remove("hidden")};
 reportType.onchange=()=>{classFilter.classList.toggle("hidden",reportType.value!=="class");studentSearch.classList.toggle("hidden",reportType.value!=="student");if(coordinatorPin)loadReports()};
-filterClass.onchange=()=>{if(coordinatorPin&&reportType.value==="class")loadReports()};filterTeam.onchange=()=>{if(coordinatorPin)loadReports()};search.addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();if(coordinatorPin)loadReports()}});loadReport.onclick=loadReports;
+filterClass.onchange=()=>{if(coordinatorPin&&reportType.value==="class")loadReports()};filterTeam.onchange=()=>{if(coordinatorPin)loadReports()};
+let searchTimer=null;
+search.addEventListener("input",()=>{nameSuggestions.classList.add("hidden");clearTimeout(searchTimer);if(reportType.value!=="student"||!coordinatorPin)return;searchTimer=setTimeout(()=>loadReports(),300)});
+search.addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();clearTimeout(searchTimer);nameSuggestions.classList.add("hidden");if(coordinatorPin)loadReports()}else if(e.key==="Escape"){nameSuggestions.classList.add("hidden")}});
+search.addEventListener("focus",()=>{if(reportType.value==="student")renderNameSuggestions()});
+nameSuggestions.addEventListener("mousedown",e=>e.preventDefault());
+nameSuggestions.addEventListener("click",e=>{const choice=e.target.closest("button[data-student-name]");if(!choice)return;search.value=choice.dataset.studentName;nameSuggestions.classList.add("hidden");clearTimeout(searchTimer);loadReports()});
+document.addEventListener("click",e=>{if(!e.target.closest(".search-wrap"))nameSuggestions.classList.add("hidden")});
+loadReport.onclick=()=>{clearTimeout(searchTimer);nameSuggestions.classList.add("hidden");loadReports()};
 async function loadReports(){if(!coordinatorPin)return false;const type=reportType.value,body={pin:coordinatorPin};if(type==="class")body.class_name=filterClass.value;if(type==="student")body.search=search.value.trim();if(filterTeam.value)body.team=filterTeam.value;reportMsg.textContent="Loading shared records…";
 try{const r=await fetch(REPORT_FUNCTION,{method:"POST",headers:{"Content-Type":"application/json","apikey":SUPABASE_KEY},cache:"no-store",body:JSON.stringify(body)}),j=await r.json();if(!r.ok)throw Error(j.error||"Unable to load records.");currentRows=j.records||[];
 reportTitle.textContent=type==="class"?"Class-wise Screening Report – "+body.class_name:type==="student"?"Individual Student Search Report":"Combined School Health Screening Camp Report";
 const referrals=currentRows.filter(x=>x.referral).length,screened=currentRows.filter(x=>x.height_cm!=null||x.weight_kg!=null||[x.ear_result,x.mouth_result,x.nail_result,x.eye_result].some(y=>y!=="Not checked")).length,pending=currentRows.filter(x=>[x.ear_result,x.mouth_result,x.nail_result,x.eye_result].some(y=>y==="Not checked")).length;
 metrics.innerHTML=[["Total Students",currentRows.length],["Screened",screened],["Pending",pending],["Referred",referrals]].map(a=>`<div class="metric">${a[0]}<b>${a[1]}</b></div>`).join("");
 const tbody=document.querySelector("#reportTable tbody");tbody.innerHTML="";
-currentRows.forEach((x,i)=>{const vals=[i+1,x.child_name,x.roll_number||"—",`${x.age_years}y ${x.age_months}m`,x.class_name,x.team,x.floor_name,x.height_cm??"—",x.weight_kg??"—",x.ear_result,x.mouth_result,x.nail_result,x.eye_result,x.referral?"Yes":"No",x.notes||"—"];const tr=document.createElement("tr");vals.forEach(v=>{const td=document.createElement("td");td.textContent=v;tr.appendChild(td)});const td=document.createElement("td");td.className="no-print";td.innerHTML='<div class="row-actions"><button class="edit-row" type="button">Edit</button><button class="delete-row" type="button">Delete</button></div>';td.querySelector(".edit-row").onclick=()=>openEdit(x);td.querySelector(".delete-row").onclick=()=>deleteRecord(x);tr.appendChild(td);tbody.appendChild(tr)});
+currentRows.forEach((x,i)=>{const vals=[i+1,x.child_name,x.roll_number||"—",`${x.age_years}y ${x.age_months}m`,x.class_name,x.team,x.floor_name,x.height_cm??"—",x.weight_kg??"—",x.ear_result,x.mouth_result,x.nail_result,x.eye_result,x.referral?"Yes":"No",x.notes||"—"];const tr=document.createElement("tr");vals.forEach(v=>{const td=document.createElement("td");td.textContent=v;tr.appendChild(td)});const td=document.createElement("td");td.className="no-print";td.innerHTML='<div class="row-actions"><button class="edit-row" type="button">Edit</button><button class="delete-row" type="button">Delete</button></div>';td.querySelector(".edit-row").onclick=()=>openEdit(x);td.querySelector(".delete-row").onclick=()=>deleteRecord(x);tr.appendChild(td);tbody.appendChild(tr)});renderNameSuggestions();
 reportMsg.textContent=currentRows.length+" record(s) loaded. Class reports include matching students from every floor.";return true}catch(e){reportMsg.textContent=e.message;return false}}
+function renderNameSuggestions(){
+const box=document.getElementById("nameSuggestions");
+if(!box)return;
+const query=search.value.trim().toLocaleLowerCase();
+if(reportType.value!=="student"||query.length<2){box.innerHTML="";box.classList.add("hidden");return}
+const uniqueNames=new Map();
+currentRows.forEach(record=>{
+const name=(record.child_name||"").trim();
+if(name&&name.toLocaleLowerCase().startsWith(query)&&!uniqueNames.has(name.toLocaleLowerCase()))uniqueNames.set(name.toLocaleLowerCase(),name);
+});
+box.innerHTML="";
+[...uniqueNames.values()].slice(0,10).forEach(name=>{
+const option=document.createElement("button");
+option.type="button";
+option.setAttribute("role","option");
+option.dataset.studentName=name;
+option.textContent=name;
+box.appendChild(option);
+});
+box.classList.toggle("hidden",uniqueNames.size===0);
+}
 function openEdit(x){editingId=x.id;const map={name:"child_name",roll:"roll_number",years:"age_years",months:"age_months",class:"class_name",team:"team",height:"height_cm",weight:"weight_kg",ear:"ear_result",mouth:"mouth_result",nails:"nail_result",eyes:"eye_result",referral:"referral",notes:"notes"};Object.entries(map).forEach(([k,v])=>document.getElementById("e_"+k).value=x[v]??"");e_referral.value=String(!!x.referral);editMsg.textContent="";editModal.classList.add("open")}
 cancelEdit.onclick=()=>{editModal.classList.remove("open");editingId=null};
 editForm.onsubmit=async e=>{e.preventDefault();if(!editingId||!coordinatorPin)return;updateBtn.disabled=true;editMsg.textContent="Saving changes…";const team=e_team.value,record={child_name:e_name.value.trim(),roll_number:e_roll.value.trim()||null,age_years:+e_years.value,age_months:+e_months.value,class_name:e_class.value,team,floor_name:({A:"Ground",B:"Second",C:"Third"})[team],height_cm:e_height.value?+e_height.value:null,weight_kg:e_weight.value?+e_weight.value:null,ear_result:e_ear.value,mouth_result:e_mouth.value,nail_result:e_nails.value,eye_result:e_eyes.value,referral:e_referral.value==="true",notes:e_notes.value.trim()||null};
